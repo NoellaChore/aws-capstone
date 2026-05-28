@@ -1,0 +1,31 @@
+name: AWS OIDC Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::143920986972:role/DevOpsEngineer
+          aws-region: us-east-1
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Create S3 bucket as deployment proof
+        run: |
+          aws s3 mb s3://oidc-deployment-proof-143920986972 --region us-east-1
+          echo "Deployed via OIDC at $(date)" > proof.txt
+          aws s3 cp proof.txt s3://oidc-deployment-proof-143920986972/
